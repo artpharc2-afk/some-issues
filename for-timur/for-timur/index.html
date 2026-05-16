@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ИИ для Тимура: практическое руководство</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+:root {
+  --accent: #F2B666;
+  --accent-dim: rgba(242,182,102,0.15);
+  --accent-hover: #f5c480;
+  --free-color: #4caf7d;
+  --free-bg: rgba(76,175,125,0.12);
+  --paid-color: #7b9ef0;
+  --paid-bg: rgba(123,158,240,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 16px rgba(0,0,0,0.18);
+  --transition: 0.22s cubic-bezier(.4,0,.2,1);
+}
+[data-theme="dark"] {
+  --bg: #0f1117;
+  --bg2: #161b25;
+  --surface: #1e2433;
+  --surface2: #252d3d;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8eaf0;
+  --text-muted: #8892a4;
+  --text-dim: #5a6478;
+  --nav-bg: #13181f;
+}
+[data-theme="light"] {
+  --bg: #f4f6fb;
+  --bg2: #eceef5;
+  --surface: #ffffff;
+  --surface2: #f0f2f8;
+  --border: rgba(0,0,0,0.08);
+  --text: #1a1e2e;
+  --text-muted: #5a6478;
+  --text-dim: #9aa0b2;
+  --nav-bg: #ffffff;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: 'Ubuntu', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  transition: background var(--transition), color var(--transition);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-hover); text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* ─── LAYOUT ─────────────────────────────────────────────── */
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 56px 1fr;
+  min-height: 100vh;
+}
+
+/* ─── TOPBAR ─────────────────────────────────────────────── */
+.topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.12);
+  transition: background var(--transition);
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+.topbar-brand .material-icons { font-size: 22px; }
+.topbar-spacer { flex: 1; }
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+}
+.menu-toggle:hover { background: var(--surface2); }
+.menu-toggle .material-icons { font-size: 24px; }
+.theme-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-family: 'Ubuntu', sans-serif;
+  font-weight: 500;
+  transition: background var(--transition), border-color var(--transition);
+}
+.theme-btn:hover { background: var(--accent-dim); border-color: var(--accent); }
+.theme-btn .material-icons { font-size: 18px; }
+
+/* ─── SIDEBAR ────────────────────────────────────────────── */
+.sidebar {
+  grid-column: 1;
+  grid-row: 2;
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  background: var(--nav-bg);
+  border-right: 1px solid var(--border);
+  padding: 20px 0 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  transition: background var(--transition), transform var(--transition);
+}
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.nav-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 16px 20px 6px;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border-left: 3px solid transparent;
+  transition: all var(--transition);
+  cursor: pointer;
+}
+.nav-link .material-icons { font-size: 17px; flex-shrink: 0; }
+.nav-link:hover {
+  color: var(--text);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+  text-decoration: none;
+}
+.nav-link.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+  font-weight: 500;
+}
+
+/* ─── MAIN ───────────────────────────────────────────────── */
+main {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 40px 48px 80px;
+  max-width: 900px;
+  width: 100%;
+}
+
+section { margin-bottom: 64px; }
+
+h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+h1 span { color: var(--accent); }
+
+.hero-sub {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  margin-bottom: 28px;
+}
+
+h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h2 .material-icons { color: var(--accent); font-size: 24px; }
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+p { color: var(--text-muted); margin-bottom: 14px; }
+p:last-child { margin-bottom: 0; }
+
+/* ─── HERO CARD ──────────────────────────────────────────── */
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.hero-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent);
+}
+.hero-stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.stat-chip .material-icons { font-size: 17px; color: var(--accent); }
+
+/* ─── CATEGORY OVERVIEW GRID ─────────────────────────────── */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.cat-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.cat-chip:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
+.cat-chip .material-icons { color: var(--accent); font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.cat-chip-text strong { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+.cat-chip-text span { font-size: 0.8rem; color: var(--text-muted); }
+
+/* ─── CASE CARD ──────────────────────────────────────────── */
+.case-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+.case-card:hover { border-color: rgba(242,182,102,0.3); }
+
+.case-header {
+  padding: 20px 24px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.case-icon {
+  width: 42px; height: 42px;
+  background: var(--accent-dim);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.case-icon .material-icons { color: var(--accent); font-size: 22px; }
+.case-title-block { flex: 1; }
+.case-num {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 3px;
+}
+.case-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+.case-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.badge-free { background: var(--free-bg); color: var(--free-color); }
+.badge-paid { background: var(--paid-bg); color: var(--paid-color); }
+.badge-cat { background: var(--accent-dim); color: var(--accent); }
+
+.case-why {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.case-why p { font-size: 0.92rem; margin: 0; }
+
+/* tabs */
+.case-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+.case-tab {
+  flex: 1;
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  font-family: 'Ubuntu', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all var(--transition);
+}
+.case-tab:hover { color: var(--text); }
+.case-tab.active-free { color: var(--free-color); border-bottom-color: var(--free-color); }
+.case-tab.active-paid { color: var(--paid-color); border-bottom-color: var(--paid-color); }
+.case-tab .material-icons { font-size: 16px; }
+
+.case-panel { padding: 20px 24px; display: none; }
+.case-panel.visible { display: block; }
+
+.steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.steps-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.step-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #0f1117;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-text { font-size: 0.9rem; color: var(--text-muted); padding-top: 2px; }
+.step-text strong { color: var(--text); }
+
+.tool-info-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+}
+.tool-info-box .til { font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.tool-info-box p { margin: 0; font-size: 0.86rem; }
+
+.tips-block { margin-top: 16px; }
+.tips-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tips-label .material-icons { font-size: 15px; }
+.tips-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.tips-list li {
+  display: flex;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+.tips-list li::before {
+  content: '→';
+  color: var(--accent);
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+/* ─── TOOLS REFERENCE GRID ───────────────────────────────── */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.tool-card:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
+.tool-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tool-icon {
+  width: 36px; height: 36px;
+  background: var(--surface2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.tool-name { font-weight: 700; font-size: 0.95rem; }
+.tool-tiers {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tier-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.tier-free { background: var(--free-bg); color: var(--free-color); }
+.tier-paid { background: var(--paid-bg); color: var(--paid-color); }
+.tool-desc { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 12px; }
+.tool-when { font-size: 0.8rem; color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 10px; }
+.tool-when strong { color: var(--text-muted); }
+.tool-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 10px;
+}
+.tool-link .material-icons { font-size: 14px; }
+
+/* ─── UNIVERSAL TIPS ─────────────────────────────────────── */
+.tips-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.tip-num {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  color: #0f1117;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tip-body strong { display: block; font-size: 0.95rem; margin-bottom: 5px; }
+.tip-body p { font-size: 0.88rem; margin: 0; }
+
+/* ─── VPN / ACCESS SECTION ───────────────────────────────── */
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-bottom: 16px;
+}
+.info-table th {
+  text-align: left;
+  padding: 10px 14px;
+  background: var(--surface2);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+}
+.info-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.info-table tr:hover td { background: var(--surface2); }
+.status-ok { color: var(--free-color); font-weight: 600; }
+.status-partial { color: var(--accent); font-weight: 600; }
+.status-vpn { color: var(--paid-color); font-weight: 600; }
+
+/* ─── SCROLL TO TOP ──────────────────────────────────────── */
+#scrollTop {
+  display: none;
+  position: fixed;
+  bottom: 24px;
+  right: 20px;
+  background: var(--accent);
+  color: #0f1117;
+  border: none;
+  border-radius: 50%;
+  width: 44px; height: 44px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(242,182,102,0.4);
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  transition: transform 0.15s;
+}
+#scrollTop:hover { transform: translateY(-2px); }
+#scrollTop .material-icons { font-size: 22px; }
+
+/* ─── DIVIDER ────────────────────────────────────────────── */
+.section-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 40px 0;
+}
+
+/* ─── CODE INLINE ────────────────────────────────────────── */
+code {
+  font-family: 'Ubuntu Mono', monospace;
+  background: var(--surface2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.88em;
+  color: var(--accent);
+}
+
+/* ─── PROMPT EXAMPLE BOX ─────────────────────────────────── */
+.prompt-box {
+  background: var(--surface2);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 14px 18px;
+  font-family: 'Ubuntu Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  margin: 12px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ─── CALLOUT ────────────────────────────────────────────── */
+.callout {
+  background: var(--accent-dim);
+  border: 1px solid rgba(242,182,102,0.25);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 14px 0;
+  font-size: 0.9rem;
+}
+.callout .material-icons { color: var(--accent); flex-shrink: 0; font-size: 20px; margin-top: 1px; }
+.callout p { margin: 0; color: var(--text-muted); }
+
+/* ─── MOBILE ─────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: 56px 1fr;
+  }
+  .sidebar {
+    grid-column: 1;
+    position: fixed;
+    top: 56px; left: 0; bottom: 0;
+    width: 280px;
+    z-index: 90;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 24px rgba(0,0,0,0.3);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    top: 56px;
+    background: rgba(0,0,0,0.5);
+    z-index: 89;
+  }
+  .sidebar-overlay.visible { display: block; }
+  main {
+    grid-column: 1;
+    padding: 24px 20px 80px;
+  }
+  .menu-toggle { display: flex; }
+  #scrollTop { display: flex; }
+  h1 { font-size: 1.6rem; }
+  .case-panel { padding: 16px; }
+  .tools-grid { grid-template-columns: 1fr; }
+  .hero-stats { gap: 10px; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- TOPBAR -->
+<header class="topbar" role="banner">
+  <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false">
+    <span class="material-icons">menu</span>
+  </button>
+  <div class="topbar-brand">
+    <span class="material-icons">smart_toy</span>
+    ИИ для Тимура
+  </div>
+  <div class="topbar-spacer"></div>
+  <button class="theme-btn" id="themeBtn" aria-label="Переключить тему">
+    <span class="material-icons" id="themeIcon">light_mode</span>
+    <span id="themeLabel">Светлая</span>
+  </button>
+</header>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar" aria-label="Навигация по разделам">
+  <div class="nav-section-label">Начало</div>
+  <a href="#intro" class="nav-link"><span class="material-icons">info</span>Что такое ИИ</a>
+  <a href="#overview" class="nav-link"><span class="material-icons">grid_view</span>Обзор возможностей</a>
+
+  <div class="nav-section-label">🗓 Планирование</div>
+  <a href="#case1" class="nav-link"><span class="material-icons">event</span>Автоматизация календаря</a>
+  <a href="#case2" class="nav-link"><span class="material-icons">flight</span>Планирование поездок</a>
+  <a href="#case3" class="nav-link"><span class="material-icons">shopping_cart</span>Умный список покупок</a>
+
+  <div class="nav-section-label">🏐 Волейбол</div>
+  <a href="#case4" class="nav-link"><span class="material-icons">analytics</span>Анализ матча</a>
+  <a href="#case5" class="nav-link"><span class="material-icons">fitness_center</span>План тренировки</a>
+  <a href="#case6" class="nav-link"><span class="material-icons">manage_search</span>Скаутинг и заметки</a>
+  <a href="#case7" class="nav-link"><span class="material-icons">calendar_month</span>Игровое расписание</a>
+  <a href="#case8" class="nav-link"><span class="material-icons">campaign</span>Мотивационные тексты</a>
+
+  <div class="nav-section-label">💬 Коммуникация</div>
+  <a href="#case9" class="nav-link"><span class="material-icons">mail</span>Деловые сообщения</a>
+  <a href="#case10" class="nav-link"><span class="material-icons">translate</span>Перевод материалов</a>
+  <a href="#case11" class="nav-link"><span class="material-icons">summarize</span>Краткий пересказ</a>
+
+  <div class="nav-section-label">🍳 Жизнь</div>
+  <a href="#case12" class="nav-link"><span class="material-icons">restaurant</span>Рецепты и питание</a>
+  <a href="#case13" class="nav-link"><span class="material-icons">search</span>Умный поиск</a>
+  <a href="#case14" class="nav-link"><span class="material-icons">edit_note</span>Написание текстов</a>
+
+  <div class="nav-section-label">🛡 Доступ</div>
+  <a href="#case15" class="nav-link"><span class="material-icons">vpn_lock</span>Доступ из России</a>
+
+  <div class="nav-section-label">Справочник</div>
+  <a href="#tools" class="nav-link"><span class="material-icons">construction</span>Все инструменты</a>
+  <a href="#tips" class="nav-link"><span class="material-icons">tips_and_updates</span>Универсальные советы</a>
+</nav>
+
+<!-- MAIN -->
+<main id="main-content">
+
+  <!-- INTRO -->
+  <section id="intro">
+    <h1>ИИ для <span>Тимура</span>:<br>практическое руководство</h1>
+    <p class="hero-sub">Без технического жаргона. Только то, что реально пригодится.</p>
+
+    <div class="hero-card">
+      <h2 style="margin-bottom:12px"><span class="material-icons">info</span>Что такое ИИ и зачем он тебе?</h2>
+      <p>ИИ (искусственный интеллект) — это программа, с которой можно разговаривать на обычном языке и получать умные ответы. Представь очень начитанного помощника, который не устаёт, не обижается и всегда готов помочь. Он умеет писать тексты, составлять планы, переводить, анализировать, отвечать на вопросы.</p>
+      <p>Ты уже видел это в деле: кто-то добавил расписание матчей НФЛ в Google Calendar через ИИ одной командой — и это не магия, это просто правильно написанный запрос. Это руководство покажет, как делать такое и многое другое.</p>
+      <div class="callout">
+        <span class="material-icons">lightbulb</span>
+        <p><strong>Главное правило:</strong> ИИ — это инструмент, как телефон или навигатор. Он не думает за тебя, но сильно ускоряет рутину, если знать, как его попросить.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-chip"><span class="material-icons">bolt</span>15 практических кейсов</div>
+        <div class="stat-chip"><span class="material-icons">money_off</span>Всё доступно бесплатно</div>
+        <div class="stat-chip"><span class="material-icons">sports_volleyball</span>Заточено под волейбол</div>
+        <div class="stat-chip"><span class="material-icons">flag</span>Для пользователей из России</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <h2><span class="material-icons">grid_view</span>Что ИИ умеет для тебя</h2>
+    <div class="cat-grid">
+      <div class="cat-chip">
+        <span class="material-icons">event</span>
+        <div class="cat-chip-text"><strong>Планирование</strong><span>Календари, поездки, списки</span></div>
+      </div>
+      <div class="cat-chip">
+        <span class="material-icons">sports_volleyball</span>
+        <div class="cat-chip-text"><strong>Волейбол</strong><span>Анализ, тренировки, скаутинг</span></div>
+      </div>
+      <div class="cat-chip">
+        <span class="material-icons">mail</span>
+        <div class="cat-chip-text"><strong>Коммуникация</strong><span>Письма, переводы, пересказы</span></div>
+      </div>
+      <div class="cat-chip">
+        <span class="material-icons">home</span>
+        <div class="cat-chip-text"><strong>Повседневность</strong><span>Рецепты, поиск, тексты</span></div>
+      </div>
+    </div>
+    <p>Каждый кейс в этом руководстве содержит: объяснение зачем это тебе, пошаговую инструкцию, примеры запросов и советы. Выбирай с чего начать — и действуй.</p>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─── КЕЙС 1 ─── -->
+  <section id="case1">
+    <div class="case-card" role="article" aria-labelledby="c1-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">event</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 01 · Планирование</div>
+          <div class="case-title" id="c1-title">Автоматизация календаря</div>
+          <div class="case-badges">
+            <span class="badge badge-cat">Планирование</span>
+            <span class="badge badge-free">Бесплатно</span>
+          </div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Добавлять десятки матчей вручную — долго и скучно. ИИ делает это за минуты: ты даёшь ему расписание (текстом, скриншотом или ссылкой), он генерирует файл, который одним кликом импортируется в Google Calendar.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c1-free','c1-paid')" aria-selected="true">
+          <span class="material-icons">money_off</span>Бесплатно
+        </button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c1-paid','c1-free')">
+          <span class="material-icons">workspace_premium</span>Платно
+        </button>
+      </div>
+      <div id="c1-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатный аккаунт)</div>
+          <p>Заходи на <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a>, регистрируйся через email. Бесплатно, без карты.</p>
+        </div>
+        <h3>Как это сделать</h3>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Найди расписание матчей — скопируй текст или сделай скриншот.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">Открой <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a>, вставь расписание в чат.</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Напиши запрос (пример ниже). ИИ создаст файл в формате <code>.ics</code>.</span></li>
+          <li><span class="step-num">4</span><span class="step-text">Скачай файл и дважды кликни по нему — Google Calendar импортирует всё автоматически.</span></li>
+        </ul>
+        <div class="prompt-box">Вот расписание матчей [вставь текст].
+Создай файл .ics для Google Calendar.
+Каждый матч — отдельное событие с датой, временем (МСК) и названием команд.
+Добавь напоминание за 1 час до начала.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Укажи часовой пояс явно — например «переведи в МСК» — иначе ИИ может ошибиться.</li>
+            <li>Если расписание на фото — прикрепи картинку прямо в чат Claude, он умеет читать изображения.</li>
+            <li>Попроси добавить цвет категории событий — удобно визуально отличать матчи от тренировок.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c1-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude Pro ($20/мес) или ChatGPT Plus ($20/мес)</div>
+          <p>Claude Pro обрабатывает очень длинные расписания и даёт приоритет в очередях. ChatGPT Plus с плагином Code Interpreter может сразу читать PDF и Excel-таблицы с расписанием.</p>
+        </div>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Загрузи PDF или Excel файл с расписанием прямо в чат.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">ИИ извлечёт все данные автоматически — не нужно копировать текст вручную.</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Получи готовый <code>.ics</code> или даже ссылку для подписки на календарь.</span></li>
+        </ul>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Что даёт платная версия</div>
+          <ul class="tips-list">
+            <li>Загрузка PDF/Excel — не нужно копировать текст руками.</li>
+            <li>Нет лимитов на длину ответа — удобно для сезонного расписания (100+ матчей).</li>
+            <li>Быстрее отвечает в часы пиковой нагрузки.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 2 ─── -->
+  <section id="case2">
+    <div class="case-card" role="article" aria-labelledby="c2-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">flight</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 02 · Планирование</div>
+          <div class="case-title" id="c2-title">Планирование поездок</div>
+          <div class="case-badges"><span class="badge badge-cat">Планирование</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Выезды команды на турниры — логистическая головная боль: отель, транспорт, питание, бюджет. ИИ берёт на себя составление маршрута и чек-листов за минуты.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c2-free','c2-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c2-paid','c2-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c2-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: ChatGPT (бесплатно) или Claude.ai</div>
+          <p>Оба доступны через браузер. <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">chatgpt.com</a> — ChatGPT, <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> — Claude.</p>
+        </div>
+        <h3>Как это сделать</h3>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Опиши задачу: куда едете, сколько человек, на сколько дней, примерный бюджет.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">Попроси составить маршрут, чек-лист вещей и список вопросов для отеля.</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Уточняй детали в том же чате — ИИ помнит контекст разговора.</span></li>
+        </ul>
+        <div class="prompt-box">Мы едем командой 12 человек на волейбольный турнир из [город] в [город].
+Даты: [даты]. Бюджет около [сумма] на всех.
+Составь: 1) маршрут и транспорт, 2) список вещей для команды, 
+3) что спросить при бронировании отеля для спортивной группы.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Добавь «учти, что нужно место для хранения спортивного инвентаря» — ИИ включит это в требования к отелю.</li>
+            <li>Попроси версию чек-листа в таблице — удобнее распечатать и раздать.</li>
+            <li>Спроси «что обычно забывают взять на выездные соревнования» — получишь нестандартные подсказки.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c2-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Perplexity Pro ($20/мес)</div>
+          <p>Perplexity ищет актуальные цены на отели и билеты прямо в интернете и даёт ссылки на источники. <a href="https://perplexity.ai" target="_blank" rel="noopener noreferrer">perplexity.ai</a></p>
+        </div>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Задай запрос с реальными датами — Perplexity найдёт актуальные предложения.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">Получи реальные ссылки на бронирование, а не просто советы.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 3 ─── -->
+  <section id="case3">
+    <div class="case-card" role="article" aria-labelledby="c3-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">shopping_cart</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 03 · Планирование</div>
+          <div class="case-title" id="c3-title">Умный список покупок</div>
+          <div class="case-badges"><span class="badge badge-cat">Планирование</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Скажи ИИ, что планируешь есть на неделю — и он сгенерирует готовый список продуктов с количествами, сгруппированный по отделам магазина.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c3-free','c3-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c3-paid','c3-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c3-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai или ChatGPT (бесплатно)</div>
+        </div>
+        <div class="prompt-box">Составь список покупок на неделю для семьи из 3 человек.
+Предпочтения: без свинины, побольше овощей, бюджет около 3000 руб.
+Сгруппируй список по отделам: молочка, мясо/рыба, овощи, бакалея.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Скажи «учти, что в холодильнике уже есть [список]» — ИИ не включит лишнее.</li>
+            <li>Попроси добавить к списку меню на каждый день — удобно планировать готовку.</li>
+            <li>Для спортсменов добавь «увеличь долю белка» — получишь рацион под нагрузки.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c3-paid" class="case-panel">
+        <p>Для этого кейса бесплатных инструментов вполне достаточно. Платная версия даст только более длинные и детализированные ответы.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+  <h2><span class="material-icons">sports_volleyball</span>Кейсы для волейбола</h2>
+
+  <!-- ─── КЕЙС 4 ─── -->
+  <section id="case4">
+    <div class="case-card" role="article" aria-labelledby="c4-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">analytics</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 04 · Волейбол</div>
+          <div class="case-title" id="c4-title">Анализ матча</div>
+          <div class="case-badges"><span class="badge badge-cat">Волейбол</span><span class="badge badge-free">Бесплатно</span><span class="badge badge-paid">+Платно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>После игры вспомнить и структурировать все ошибки и удачные моменты сложно. Дай ИИ свои заметки — он превратит их в структурированный разбор с рекомендациями.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c4-free','c4-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c4-paid','c4-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c4-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатно)</div>
+          <p>Claude особенно хорош для структурированного анализа и длинных текстов.</p>
+        </div>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">После матча быстро запиши в телефоне основные наблюдения — ошибки, кто отличился, счёт по сетам.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">Открой Claude, вставь заметки и попроси разбор.</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Получи структурированный отчёт: что работало, что нет, конкретные рекомендации.</span></li>
+        </ul>
+        <div class="prompt-box">Я ассистент тренера по волейболу. Вот мои заметки с матча:
+[вставь заметки]
+Команда проиграла 2:3. 
+Сделай разбор: 1) ключевые ошибки, 2) что работало хорошо, 
+3) 3 конкретных упражнения на тренировку для исправления главных проблем.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Указывай позиции игроков (либеро, диагональный) — ИИ даст точнее рекомендации.</li>
+            <li>Добавь счёт каждого сета — паттерн потери очков виден в динамике.</li>
+            <li>Попроси сравнить два последних матча — если даёшь обе заметки.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c4-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude Pro ($20/мес)</div>
+          <p>Загружай видео-заметки, PDF протоколов матчей, длинную статистику сезона.</p>
+        </div>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Загрузи PDF статистического протокола матча прямо в чат.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">ИИ сам извлечёт цифры и составит детальный аналитический отчёт.</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Попроси сравнить с предыдущими матчами — если загружаешь несколько протоколов.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 5 ─── -->
+  <section id="case5">
+    <div class="case-card" role="article" aria-labelledby="c5-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">fitness_center</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 05 · Волейбол</div>
+          <div class="case-title" id="c5-title">Составление плана тренировки</div>
+          <div class="case-badges"><span class="badge badge-cat">Волейбол</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>ИИ создаёт детализированный тренировочный план под конкретную цель — будь то подготовка к турниру, работа над слабым элементом или восстановление после травмы.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c5-free','c5-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c5-paid','c5-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c5-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: ChatGPT или Claude.ai (бесплатно)</div>
+        </div>
+        <div class="prompt-box">Составь план тренировки по волейболу на 90 минут.
+Цель: улучшить приём подачи и командное взаимодействие.
+Состав: 10 человек, средний уровень, возраст 18-25 лет.
+Формат плана: разминка → основная часть (блоки с временем) → заминка.
+Для каждого упражнения укажи: название, время, количество повторений, на что обратить внимание.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Указывай конкретную слабость («либеро теряет мячи при прыжковых подачах») — план будет точнее.</li>
+            <li>Попроси добавить «варианты усложнения» для продвинутых игроков.</li>
+            <li>Проси версию в таблице — удобно распечатать и держать в руках на тренировке.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c5-paid" class="case-panel">
+        <p>Бесплатных версий достаточно. Платная версия позволяет загружать видео с тренировок и методические PDF, чтобы ИИ учёл твою конкретную тренерскую школу.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 6 ─── -->
+  <section id="case6">
+    <div class="case-card" role="article" aria-labelledby="c6-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">manage_search</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 06 · Волейбол</div>
+          <div class="case-title" id="c6-title">Скаутинг и заметки о соперниках</div>
+          <div class="case-badges"><span class="badge badge-cat">Волейбол</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Разрозненные наблюдения за соперниками превратятся в чёткий скаутинг-отчёт: сильные стороны, слабые места, тактические рекомендации.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c6-free','c6-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c6-paid','c6-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c6-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатно)</div>
+        </div>
+        <div class="prompt-box">Помоги оформить скаутинг соперника для волейбольного матча.
+Мои наблюдения: [опиши всё что заметил — хаотично, как запомнил]
+Оформи как отчёт: 1) Сильные стороны команды, 2) Слабые места,
+3) Ключевые игроки и как их нейтрализовать,
+4) Наша тактика на матч (3-4 пункта).</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Не бойся давать «сырые» заметки — ИИ хорошо работает с неструктурированным текстом.</li>
+            <li>Попроси добавить раздел «На что обратить внимание в первом сете».</li>
+            <li>Сохраняй отчёты по командам — накопишь базу знаний на весь сезон.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c6-paid" class="case-panel">
+        <p>В платной версии можно загрузить видеозапись матча или скриншоты статистики — ИИ сам извлечёт данные для скаутинга.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 7 ─── -->
+  <section id="case7">
+    <div class="case-card" role="article" aria-labelledby="c7-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">calendar_month</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 07 · Волейбол</div>
+          <div class="case-title" id="c7-title">Управление игровым расписанием</div>
+          <div class="case-badges"><span class="badge badge-cat">Волейбол</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>ИИ поможет создать турнирную сетку, рассчитать даты игр, составить сообщение для команды с расписанием и даже напоминания в нужном формате.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c7-free','c7-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c7-paid','c7-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c7-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai или ChatGPT (бесплатно)</div>
+        </div>
+        <div class="prompt-box">У нас турнир: 8 команд, формат — круговой турнир.
+Начало: [дата], игры по выходным, площадка доступна с 10:00 до 20:00.
+Составь: расписание всех игр, турнирную таблицу (шаблон),
+текст для рассылки участникам с датами и временем их матчей.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Скажи «учти перерывы 20 минут между играми» — ИИ правильно рассчитает время.</li>
+            <li>Попроси выгрузить расписание в формате таблицы для печати.</li>
+            <li>Добавь «создай .ics файл с матчами» — импортируй в Google Calendar (как в кейсе 1).</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c7-paid" class="case-panel">
+        <p>Бесплатной версии вполне достаточно. Платная имеет смысл если нужно обрабатывать многостраничные регламенты PDF и автоматически извлекать расписание.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 8 ─── -->
+  <section id="case8">
+    <div class="case-card" role="article" aria-labelledby="c8-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">campaign</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 08 · Волейбол</div>
+          <div class="case-title" id="c8-title">Мотивационные тексты и речи</div>
+          <div class="case-badges"><span class="badge badge-cat">Волейбол</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Написать вдохновляющую речь перед важным матчем, поздравить игрока с днём рождения или сделать пост в соцсети команды — всё это ИИ напишет за тебя, в твоём стиле.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c8-free','c8-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c8-paid','c8-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c8-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатно)</div>
+          <p>Claude особенно хорош для написания текстов — чёткий стиль без «воды».</p>
+        </div>
+        <div class="prompt-box">Напиши короткую мотивационную речь (1-2 минуты) перед финальным матчем турнира.
+Контекст: мы проиграли этой команде в прошлый раз 1:3, сейчас в хорошей форме.
+Тон: честный, без пафоса, как говорит настоящий тренер.
+Акцент на командную работу и то, что мы улучшили с прошлой встречи.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Дай ИИ 2-3 примера своих текстов — он подстроится под твой стиль.</li>
+            <li>Попроси «более живой вариант» или «официальный» — получишь несколько версий.</li>
+            <li>Для постов в ВКонтакте добавь «с хэштегами и призывом подписаться».</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c8-paid" class="case-panel">
+        <p>Для мотивационных текстов достаточно бесплатных инструментов. Платная версия ускорит работу если нужно много текстов подряд — для целого сезона, нескольких команд.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+  <h2><span class="material-icons">mail</span>Коммуникация и документы</h2>
+
+  <!-- ─── КЕЙС 9 ─── -->
+  <section id="case9">
+    <div class="case-card" role="article" aria-labelledby="c9-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">mail</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 09 · Коммуникация</div>
+          <div class="case-title" id="c9-title">Деловые сообщения и письма</div>
+          <div class="case-badges"><span class="badge badge-cat">Коммуникация</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Написать официальное письмо организаторам турнира, родителям игроков или спонсору — задача, которая стопорит многих. ИИ напишет грамотный текст за 30 секунд.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c9-free','c9-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c9-paid','c9-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c9-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai или ChatGPT (бесплатно)</div>
+        </div>
+        <div class="prompt-box">Напиши официальное письмо организаторам городского турнира по волейболу.
+Мы хотим: изменить время нашего матча с 10:00 на 14:00 (наш игрок на экзамене).
+Тон: вежливый, деловой, кратко.
+Подпись: [имя], тренер команды [название клуба].</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Давай ИИ готовое письмо на редактуру — он исправит ошибки и сделает стиль лучше.</li>
+            <li>Попроси два варианта: официальный и неформальный — сам выберешь.</li>
+            <li>Скажи «проверь грамматику и пунктуацию» — ИИ отличный корректор.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c9-paid" class="case-panel">
+        <p>Для писем и сообщений бесплатных версий более чем достаточно.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 10 ─── -->
+  <section id="case10">
+    <div class="case-card" role="article" aria-labelledby="c10-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">translate</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 10 · Коммуникация</div>
+          <div class="case-title" id="c10-title">Перевод материалов</div>
+          <div class="case-badges"><span class="badge badge-cat">Коммуникация</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Иностранные тактические статьи, методики, правила турниров — ИИ переводит не буквально, а смыслово, с сохранением спортивной терминологии.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c10-free','c10-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c10-paid','c10-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c10-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai или DeepL (deepl.com) — бесплатно</div>
+          <p><a href="https://www.deepl.com" target="_blank" rel="noopener noreferrer">DeepL.com</a> — лучший бесплатный переводчик для технических текстов. Claude — если нужно ещё и адаптировать под аудиторию.</p>
+        </div>
+        <div class="prompt-box">Переведи этот текст с английского на русский.
+Это статья о тактике волейбола — сохрани спортивную терминологию.
+Текст: [вставь текст]
+
+Если встретишь термин без прямого перевода — напиши его в скобках по-английски.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>После перевода попроси «объясни термины, которые могут быть непонятны тренерам-любителям».</li>
+            <li>Для длинных PDF — бесплатный DeepL умеет переводить PDF-файлы целиком.</li>
+            <li>Claude лучше адаптирует — попроси «переведи так, как будто объясняешь русской аудитории».</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c10-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">DeepL Pro (~€7/мес) или Claude Pro</div>
+          <p>DeepL Pro снимает ограничение на размер PDF. Claude Pro позволяет загружать большие документы напрямую.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 11 ─── -->
+  <section id="case11">
+    <div class="case-card" role="article" aria-labelledby="c11-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">summarize</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 11 · Коммуникация</div>
+          <div class="case-title" id="c11-title">Краткий пересказ документов</div>
+          <div class="case-badges"><span class="badge badge-cat">Коммуникация</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Регламент турнира на 30 страницах, статья на английском, длинный приказ — дай ИИ текст, и он за 10 секунд выдаст только главное.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c11-free','c11-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c11-paid','c11-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c11-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатно) — лучший для длинных текстов</div>
+        </div>
+        <div class="prompt-box">Вот регламент турнира. Сделай краткое резюме для тренера команды:
+[вставь текст]
+Включи только: даты, место проведения, формат соревнований,
+требования к заявке команды, дедлайны, штрафы и важные правила.
+Формат: маркированный список, не больше 20 пунктов.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Скажи «выдели красным / пометь ⚠️ самые важные дедлайны» — не пропустишь критическое.</li>
+            <li>После резюме спроси «есть ли что-то необычное в этом регламенте?» — ИИ заметит нестандартные правила.</li>
+            <li>Попроси «какие вопросы задать организаторам, исходя из этого документа?»</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c11-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">Claude Pro ($20/мес)</div>
+          <p>Обрабатывает PDF-файлы до 100+ страниц без копирования текста. Перplexity Pro — если нужно ещё и найти дополнительную информацию в интернете.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+  <h2><span class="material-icons">home</span>Повседневная жизнь</h2>
+
+  <!-- ─── КЕЙС 12 ─── -->
+  <section id="case12">
+    <div class="case-card" role="article" aria-labelledby="c12-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">restaurant</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 12 · Повседневность</div>
+          <div class="case-title" id="c12-title">Рецепты и питание</div>
+          <div class="case-badges"><span class="badge badge-cat">Жизнь</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Что приготовить из того, что есть в холодильнике? Какой рацион подходит волейболисту в период турниров? ИИ — лучший кулинарный и нутрициологический советник.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c12-free','c12-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c12-paid','c12-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c12-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: ChatGPT или Claude.ai (бесплатно)</div>
+        </div>
+        <div class="prompt-box">В холодильнике: куриное филе, гречка, брокколи, яйца, сметана.
+Придумай 3 ужина на эти продукты. 
+Я тренируюсь вечером — нужно много белка, не тяжёлая пища.
+Для каждого рецепта: ингредиенты, время готовки, пошаговый рецепт.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Добавь «подсчитай примерно калории и белок» — удобно для спортивного питания.</li>
+            <li>Спроси «что можно приготовить за 20 минут» — ИИ учитывает время.</li>
+            <li>Попроси меню на всю неделю с учётом дней тренировок и отдыха.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c12-paid" class="case-panel">
+        <p>Для рецептов достаточно бесплатного. Платная версия имеет смысл для подробных нутрициологических расчётов на длительный период (например, питание команды на сборе).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 13 ─── -->
+  <section id="case13">
+    <div class="case-card" role="article" aria-labelledby="c13-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">search</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 13 · Повседневность</div>
+          <div class="case-title" id="c13-title">Умный поиск информации</div>
+          <div class="case-badges"><span class="badge badge-cat">Жизнь</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Perplexity.ai — это поисковик на стероидах. Он ищет в интернете, синтезирует информацию из нескольких источников и даёт короткий понятный ответ со ссылками.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c13-free','c13-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c13-paid','c13-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c13-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Perplexity.ai (бесплатно)</div>
+          <p>Заходи на <a href="https://perplexity.ai" target="_blank" rel="noopener noreferrer">perplexity.ai</a> — без регистрации. Работает из России.</p>
+        </div>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text">Открой perplexity.ai — без регистрации сразу доступно.</span></li>
+          <li><span class="step-num">2</span><span class="step-text">Задай вопрос как человеку, не как поисковику: «Какие правила подачи изменились в волейболе в 2024 году?»</span></li>
+          <li><span class="step-num">3</span><span class="step-text">Получи ответ со ссылками на источники — можешь проверить.</span></li>
+        </ul>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Perplexity лучше Google для сложных вопросов — он объясняет, а не просто даёт ссылки.</li>
+            <li>Задавай сравнительные вопросы: «Чем отличается правило либеро в пляжном и классическом волейболе?»</li>
+            <li>Хорош для проверки фактов: «Правда ли, что [утверждение]?» — даст источники.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c13-paid" class="case-panel">
+        <div class="tool-info-box">
+          <div class="til">Perplexity Pro ($20/мес)</div>
+          <p>Снимает лимиты на запросы, даёт доступ к более мощным моделям и позволяет загружать файлы для анализа.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── КЕЙС 14 ─── -->
+  <section id="case14">
+    <div class="case-card" role="article" aria-labelledby="c14-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">edit_note</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 14 · Повседневность</div>
+          <div class="case-title" id="c14-title">Написание и редактирование текстов</div>
+          <div class="case-badges"><span class="badge badge-cat">Жизнь</span><span class="badge badge-free">Бесплатно</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Пост в ВКонтакте, объявление на Авито, поздравление коллеге — ИИ пишет грамотно и в нужном стиле, а ты только правишь детали.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c14-free','c14-paid')"><span class="material-icons">money_off</span>Бесплатно</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c14-paid','c14-free')"><span class="material-icons">workspace_premium</span>Платно</button>
+      </div>
+      <div id="c14-free" class="case-panel visible">
+        <div class="tool-info-box">
+          <div class="til">Инструмент: Claude.ai (бесплатно) — лучший для написания</div>
+        </div>
+        <div class="prompt-box">Напиши пост для ВКонтакте о нашем волейбольном клубе.
+Цель: набрать новых игроков в мужскую команду (18-30 лет).
+Тренировки: вт/чт 20:00, зал [адрес].
+Тон: живой, не официальный, с долей юмора.
+Длина: до 150 слов. Добавь 3-4 хэштега.</div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Топ советы</div>
+          <ul class="tips-list">
+            <li>Дай ИИ свой старый текст как пример стиля — он будет писать похоже на тебя.</li>
+            <li>Попроси «сделай 3 варианта: серьёзный, весёлый, короткий» — выберешь лучший.</li>
+            <li>Для Авито: добавь «оптимизируй заголовок для поиска» — объявление лучше найдут.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="c14-paid" class="case-panel">
+        <p>Для обычных текстов достаточно бесплатного. Платная версия — если нужно много контента регулярно (например, ведёшь канал команды).</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─── КЕЙС 15 ─── -->
+  <section id="case15">
+    <div class="case-card" role="article" aria-labelledby="c15-title">
+      <div class="case-header">
+        <div class="case-icon"><span class="material-icons">vpn_lock</span></div>
+        <div class="case-title-block">
+          <div class="case-num">Кейс 15 · Доступ</div>
+          <div class="case-title" id="c15-title">Доступ к ИИ-инструментам из России</div>
+          <div class="case-badges"><span class="badge badge-cat">Доступ</span></div>
+        </div>
+      </div>
+      <div class="case-why">
+        <p>Часть ИИ-инструментов работает из России напрямую, часть — только через VPN. Вот практическая таблица — что и как доступно прямо сейчас.</p>
+      </div>
+      <div class="case-tabs" role="tablist">
+        <button class="case-tab active-free" role="tab" onclick="switchTab(this,'c15-info','c15-vpn')"><span class="material-icons">public</span>Что работает</button>
+        <button class="case-tab" role="tab" onclick="switchTab(this,'c15-vpn','c15-info')"><span class="material-icons">vpn_key</span>VPN советы</button>
+      </div>
+      <div id="c15-info" class="case-panel visible">
+        <table class="info-table" role="table" aria-label="Доступность ИИ-инструментов из России">
+          <thead>
+            <tr>
+              <th>Инструмент</th>
+              <th>Доступ из РФ</th>
+              <th>Примечание</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Perplexity.ai</strong></td>
+              <td><span class="status-ok">✓ Работает</span></td>
+              <td>Без VPN, без ограничений</td>
+            </tr>
+            <tr>
+              <td><strong>Google Gemini</strong></td>
+              <td><span class="status-partial">⚠ Частично</span></td>
+              <td>Через аккаунт Google, могут быть сбои</td>
+            </tr>
+            <tr>
+              <td><strong>Claude.ai</strong></td>
+              <td><span class="status-vpn">VPN</span></td>
+              <td>Нужен VPN с EU/US сервером</td>
+            </tr>
+            <tr>
+              <td><strong>ChatGPT</strong></td>
+              <td><span class="status-vpn">VPN</span></td>
+              <td>Нужен VPN, регистрация через не-RU номер</td>
+            </tr>
+            <tr>
+              <td><strong>DeepL</strong></td>
+              <td><span class="status-ok">✓ Работает</span></td>
+              <td>Без VPN, отлично для перевода</td>
+            </tr>
+            <tr>
+              <td><strong>Yandex GPT</strong></td>
+              <td><span class="status-ok">✓ Работает</span></td>
+              <td>Полностью доступен, через Яндекс аккаунт</td>
+            </tr>
+            <tr>
+              <td><strong>GigaChat (Сбер)</strong></td>
+              <td><span class="status-ok">✓ Работает</span></td>
+              <td>Полностью доступен, через Сбер ID</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <span class="material-icons">info</span>
+          <p>Yandex GPT (<a href="https://ya.ru/gpt" target="_blank" rel="noopener noreferrer">ya.ru/gpt</a>) и GigaChat (<a href="https://gigachat.ru" target="_blank" rel="noopener noreferrer">gigachat.ru</a>) — российские аналоги, доступны без VPN. Хороший выбор для повседневных задач.</p>
+        </div>
+      </div>
+      <div id="c15-vpn" class="case-panel">
+        <h3>Бесплатные VPN для доступа к ИИ</h3>
+        <ul class="steps-list">
+          <li><span class="step-num">1</span><span class="step-text"><strong>Windscribe</strong> — 10 ГБ бесплатно в месяц. Скачать: <a href="https://windscribe.com" target="_blank" rel="noopener noreferrer">windscribe.com</a></span></li>
+          <li><span class="step-num">2</span><span class="step-text"><strong>ProtonVPN</strong> — бесплатный тариф без лимита трафика, 3 страны. <a href="https://protonvpn.com" target="_blank" rel="noopener noreferrer">protonvpn.com</a></span></li>
+          <li><span class="step-num">3</span><span class="step-text"><strong>Outline</strong> — подключается к серверу друга/сообщества. <a href="https://getoutline.org" target="_blank" rel="noopener noreferrer">getoutline.org</a></span></li>
+        </ul>
+        <div class="callout">
+          <span class="material-icons">security</span>
+          <p><strong>Совет по безопасности:</strong> включай VPN только когда нужен конкретный сервис — не держи постоянно. Не вводи через VPN банковские данные. Для ИИ-инструментов это абсолютно безопасно.</p>
+        </div>
+        <div class="tips-block">
+          <div class="tips-label"><span class="material-icons">tips_and_updates</span>Практические советы</div>
+          <ul class="tips-list">
+            <li>Для регистрации в ChatGPT понадобится номер телефона не из РФ — попроси знакомых за рубежом или используй виртуальный номер.</li>
+            <li>После регистрации Claude.ai работает стабильнее с сервером в Германии или Нидерландах.</li>
+            <li>Perplexity и DeepL — первый выбор если не хочешь возиться с VPN.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- TOOLS SECTION -->
+  <section id="tools">
+    <h2><span class="material-icons">construction</span>Справочник инструментов</h2>
+    <div class="tools-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">🤖</div>
+          <div class="tool-name">Claude.ai</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span><span class="tier-tag tier-paid">Pro $20/мес</span></div>
+        <p class="tool-desc">Лучший для написания текстов, анализа, пересказа документов и длинных разговоров. Умеет читать изображения.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> нужно написать, разобрать или структурировать текст.</div>
+        <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" class="tool-link">claude.ai <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">💬</div>
+          <div class="tool-name">ChatGPT</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span><span class="tier-tag tier-paid">Plus $20/мес</span></div>
+        <p class="tool-desc">Самый популярный ИИ-ассистент. Хорош для планирования, кода, и задач с файлами (в платной версии).</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> нужен универсальный помощник для любых задач.</div>
+        <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" class="tool-link">chatgpt.com <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">🔍</div>
+          <div class="tool-name">Perplexity.ai</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span><span class="tier-tag tier-paid">Pro $20/мес</span></div>
+        <p class="tool-desc">ИИ-поисковик: ищет в интернете, даёт ответ с ссылками. Работает из России без VPN.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> нужна актуальная информация из интернета.</div>
+        <a href="https://perplexity.ai" target="_blank" rel="noopener noreferrer" class="tool-link">perplexity.ai <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">✨</div>
+          <div class="tool-name">Google Gemini</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span><span class="tier-tag tier-paid">Advanced $20/мес</span></div>
+        <p class="tool-desc">ИИ от Google. Встроен в Google Docs и Gmail. Удобен если активно используешь Google-сервисы.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> уже работаешь в Google Docs/Sheets/Gmail.</div>
+        <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" class="tool-link">gemini.google.com <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">🌐</div>
+          <div class="tool-name">DeepL</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span><span class="tier-tag tier-paid">Pro от €7/мес</span></div>
+        <p class="tool-desc">Лучший переводчик. Переводит текст и PDF. Работает из России. Намного лучше Google Переводчика.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> нужен качественный перевод документа или статьи.</div>
+        <a href="https://www.deepl.com" target="_blank" rel="noopener noreferrer" class="tool-link">deepl.com <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">🇷🇺</div>
+          <div class="tool-name">Yandex GPT</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span></div>
+        <p class="tool-desc">Российский ИИ-ассистент от Яндекса. Доступен без VPN. Хорош для текстов на русском.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> не хочешь настраивать VPN, нужен быстрый ответ на русском.</div>
+        <a href="https://ya.ru/gpt" target="_blank" rel="noopener noreferrer" class="tool-link">ya.ru/gpt <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">🏦</div>
+          <div class="tool-name">GigaChat (Сбер)</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span></div>
+        <p class="tool-desc">ИИ от Сбера. Нужен аккаунт СберID. Доступен без VPN, обрабатывает данные на российских серверах.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> важна работа внутри российской инфраструктуры.</div>
+        <a href="https://gigachat.ru" target="_blank" rel="noopener noreferrer" class="tool-link">gigachat.ru <span class="material-icons">open_in_new</span></a>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <div class="tool-icon">📅</div>
+          <div class="tool-name">Google Calendar</div>
+        </div>
+        <div class="tool-tiers"><span class="tier-tag tier-free">Бесплатно</span></div>
+        <p class="tool-desc">Используй с ИИ для импорта расписаний. Принимает .ics файлы — их генерирует Claude или ChatGPT.</p>
+        <div class="tool-when"><strong>Использовать когда:</strong> импортируешь расписание матчей из кейса №1.</div>
+        <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer" class="tool-link">calendar.google.com <span class="material-icons">open_in_new</span></a>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- UNIVERSAL TIPS -->
+  <section id="tips">
+    <h2><span class="material-icons">tips_and_updates</span>Универсальные советы по работе с ИИ</h2>
+    <div class="tips-cards">
+
+      <div class="tip-card">
+        <div class="tip-num">1</div>
+        <div class="tip-body">
+          <strong>Будь конкретным — чем точнее запрос, тем лучше ответ</strong>
+          <p>Вместо «расскажи про волейбол» напиши «объясни правило либеро в пляжном волейболе для тренера-любителя». Чем больше контекста — тем точнее результат. Представь, что объясняешь задачу новому помощнику в первый день.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">2</div>
+        <div class="tip-body">
+          <strong>Уточняй в том же чате — ИИ помнит контекст разговора</strong>
+          <p>Не нужно начинать новый чат для каждого уточнения. Напиши «сделай короче», «добавь пример», «перепиши более официально» — ИИ поймёт, про что ты. Это как разговор, а не форма на сайте.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">3</div>
+        <div class="tip-body">
+          <strong>Проси несколько вариантов — выбор лучше одного ответа</strong>
+          <p>Добавляй в запрос «дай 3 варианта» или «предложи 2 версии: краткую и подробную». Так не нужно угадывать идеальный запрос — достаточно выбрать из предложенного.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">4</div>
+        <div class="tip-body">
+          <strong>ИИ может ошибаться — проверяй факты и цифры</strong>
+          <p>ИИ иногда уверенно говорит неправильные вещи — особенно про конкретные даты, статистику и имена. Используй Perplexity или другие источники для проверки важной информации. Для творческих и организационных задач — ошибается намного реже.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">5</div>
+        <div class="tip-body">
+          <strong>Укажи формат — и получишь именно то, что хочешь</strong>
+          <p>«Ответь в виде маркированного списка», «оформи как таблицу для печати», «напиши кратко — 5 пунктов». ИИ подстраивается под любой формат. Это экономит время на редактуру.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">6</div>
+        <div class="tip-body">
+          <strong>Не вводи личные данные без необходимости</strong>
+          <p>Паспортные данные, пароли, банковские реквизиты — не нужно давать ИИ эту информацию. Для задач в этом руководстве личные данные не нужны. Рабочие данные (расписание, спортивные результаты) — безопасно.</p>
+        </div>
+      </div>
+
+      <div class="tip-card">
+        <div class="tip-num">7</div>
+        <div class="tip-body">
+          <strong>Начни с малого — попробуй один кейс прямо сейчас</strong>
+          <p>Не пытайся сразу освоить всё руководство. Выбери один кейс, который решит реальную проблему на этой неделе. Попробуй, получи результат — и переходи к следующему. Практика важнее теории.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+</div>
+
+<!-- SCROLL TO TOP -->
+<button id="scrollTop" aria-label="Наверх">
+  <span class="material-icons">keyboard_arrow_up</span>
+</button>
+
+<script>
+// ─── THEME ────────────────────────────────────────────────
+let currentTheme = 'dark';
+const themeBtn = document.getElementById('themeBtn');
+const themeIcon = document.getElementById('themeIcon');
+const themeLabel = document.getElementById('themeLabel');
+
+themeBtn.addEventListener('click', () => {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  themeIcon.textContent = currentTheme === 'dark' ? 'light_mode' : 'dark_mode';
+  themeLabel.textContent = currentTheme === 'dark' ? 'Светлая' : 'Тёмная';
+});
+
+// ─── SIDEBAR MOBILE ───────────────────────────────────────
+const menuToggle = document.getElementById('menuToggle');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('sidebarOverlay');
+
+function openSidebar() {
+  sidebar.classList.add('open');
+  overlay.classList.add('visible');
+  menuToggle.setAttribute('aria-expanded', 'true');
+}
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('visible');
+  menuToggle.setAttribute('aria-expanded', 'false');
+}
+menuToggle.addEventListener('click', () => {
+  sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+});
+overlay.addEventListener('click', closeSidebar);
+sidebar.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', () => {
+    if (window.innerWidth <= 768) closeSidebar();
+  });
+});
+
+// ─── TABS ─────────────────────────────────────────────────
+function switchTab(btn, showId, hideId) {
+  const card = btn.closest('.case-card');
+  card.querySelectorAll('.case-tab').forEach(t => {
+    t.classList.remove('active-free', 'active-paid');
+  });
+  const isFree = btn.textContent.includes('Бесплатно') || btn.textContent.includes('Работает');
+  btn.classList.add(isFree ? 'active-free' : 'active-paid');
+  document.getElementById(showId).classList.add('visible');
+  document.getElementById(hideId).classList.remove('visible');
+}
+
+// ─── SCROLL TO TOP ────────────────────────────────────────
+const scrollTopBtn = document.getElementById('scrollTop');
+window.addEventListener('scroll', () => {
+  scrollTopBtn.style.display = window.scrollY > 400 ? 'flex' : 'none';
+});
+scrollTopBtn.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ─── ACTIVE NAV LINK ──────────────────────────────────────
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.getAttribute('id');
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + id) {
+          link.classList.add('active');
+        }
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
